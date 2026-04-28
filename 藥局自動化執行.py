@@ -5,6 +5,11 @@ import subprocess
 import time
 import re
 import ctypes
+import tkinter as tk
+import threading
+
+_pause_event = threading.Event()
+_pause_event.set()
 
 # --- 芸瑼Ｘ乩蒂摰鋆蝻箏撌亙瑕 ---
 def install_dependencies():
@@ -58,6 +63,41 @@ DRAG_Y = 95
 WAIT_AFTER_MAKE = 12 
 
 pyautogui.FAILSAFE = True
+
+def _run_control_window():
+    ctrl = tk.Tk()
+    ctrl.title("盤點控制")
+    ctrl.geometry("170x65")
+    ctrl.attributes('-topmost', True)
+    ctrl.resizable(False, False)
+
+    def toggle():
+        if _pause_event.is_set():
+            _pause_event.clear()
+            btn.config(text="▶ 繼續")
+        else:
+            _pause_event.set()
+            btn.config(text="⏸ 暫停")
+
+    btn = tk.Button(ctrl, text="⏸ 暫停", command=toggle,
+                    font=("Microsoft JhengHei", 12), padx=10, pady=6)
+    btn.pack(expand=True)
+    ctrl.mainloop()
+
+def _show_done_popup():
+    win = tk.Tk()
+    win.title("盤點結果")
+    win.geometry("260x120")
+    win.attributes('-topmost', True)
+    win.resizable(False, False)
+    win.update_idletasks()
+    x = (win.winfo_screenwidth() - 260) // 2
+    y = (win.winfo_screenheight() - 120) // 2
+    win.geometry(f"260x120+{x}+{y}")
+    tk.Label(win, text="盤點完成!", font=("Microsoft JhengHei", 18, "bold"), pady=15).pack()
+    tk.Button(win, text="好欸", command=win.destroy,
+              font=("Microsoft JhengHei", 12), padx=20, pady=5).pack()
+    win.mainloop()
 
 def is_admin():
     try: return ctypes.windll.shell32.IsUserAnAdmin()
@@ -120,6 +160,7 @@ def handle_popup_fast():
     return False
 
 def process_drug(code):
+    _pause_event.wait()
     if check_stop_key(): return "STOP"
     if not safe_focus(): return None
     
@@ -187,7 +228,10 @@ def main():
         if c not in unique_codes: unique_codes.append(c)
 
     print(f"頛伐望 {len(unique_codes)} 亙敺")
-    
+
+    threading.Thread(target=_run_control_window, daemon=True).start()
+    time.sleep(0.5)
+
     results = {}
     try:
         for i, code in enumerate(unique_codes):
@@ -217,8 +261,7 @@ def main():
     except Exception as e:
         print(f"摮瑼憭望: {e}")
 
-    print("\n" + "="*50)
-    input("瑁摰Ｕ Enter 菟閬蝒...")
+    _show_done_popup()
 
 if __name__ == "__main__":
     main()
