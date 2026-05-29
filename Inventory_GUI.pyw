@@ -21,6 +21,7 @@ class InventoryGUI(ctk.CTk):
         
         # 初始化引擎
         self.engine = InventoryEngine()
+        self.wait_after_make_var = tk.StringVar(value=str(self.engine.WAIT_AFTER_MAKE))
         
         # 狀態變數
         self.input_path = os.path.join(os.path.expanduser("~"), "Desktop", "1.htm")
@@ -48,6 +49,15 @@ class InventoryGUI(ctk.CTk):
         
         self.lbl_file = ctk.CTkLabel(self.left_panel, text="目前檔案: 1.htm", font=("Microsoft JhengHei", 12))
         self.lbl_file.pack(padx=20)
+
+        self.wait_frame = ctk.CTkFrame(self.left_panel, fg_color="transparent")
+        self.wait_frame.pack(pady=(15, 0), padx=20, fill="x")
+
+        self.wait_label = ctk.CTkLabel(self.wait_frame, text="製表後等待秒數", font=("Microsoft JhengHei", 12))
+        self.wait_label.pack(side="left")
+
+        self.wait_entry = ctk.CTkEntry(self.wait_frame, textvariable=self.wait_after_make_var, width=80)
+        self.wait_entry.pack(side="right")
 
         # 統計資訊
         self.stats_frame = ctk.CTkFrame(self.left_panel, fg_color="#333333")
@@ -126,14 +136,22 @@ class InventoryGUI(ctk.CTk):
         if not os.path.exists(self.input_path):
             messagebox.showerror("錯誤", "找不到 1.htm，請先選擇檔案。")
             return
+
+        try:
+            wait_seconds = float(self.wait_after_make_var.get())
+            self.engine.set_wait_after_make(wait_seconds)
+        except ValueError:
+            messagebox.showerror("錯誤", "等待秒數請輸入 0 或更大的數字。")
+            return
         
         self.btn_start.configure(state="disabled")
         self.btn_pause.configure(state="normal")
         self.btn_stop.configure(state="normal")
         self.btn_select.configure(state="disabled")
+        self.wait_entry.configure(state="disabled")
         
         self.log_text.delete("1.0", "end")
-        self._log("啟動自動化流程...")
+        self._log(f"啟動自動化流程... 製表後等待 {self.engine.WAIT_AFTER_MAKE:g} 秒")
         
         thread = threading.Thread(target=self._run_engine, daemon=True, name="Worker")
         thread.start()
@@ -154,6 +172,7 @@ class InventoryGUI(ctk.CTk):
         self.btn_pause.configure(state="disabled")
         self.btn_stop.configure(state="disabled")
         self.btn_select.configure(state="normal")
+        self.wait_entry.configure(state="normal")
         self.btn_pause.configure(text="⏸ 暫停")
         
         self._update_file_info()

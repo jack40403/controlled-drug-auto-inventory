@@ -10,7 +10,7 @@ import win32api
 import win32con
 
 class InventoryEngine:
-    def __init__(self):
+    def __init__(self, wait_after_make=12):
         self.is_running = False
         self.is_paused = False
         self.stop_event = threading.Event()
@@ -25,11 +25,17 @@ class InventoryEngine:
         self.DRAG_START_X = 765 
         self.DRAG_END_X = 855   
         self.DRAG_Y = 95        
-        self.WAIT_AFTER_MAKE = 12 
+        self.WAIT_AFTER_MAKE = wait_after_make
         self.WINDOW_TITLE = "藥品收支結存作業"
 
         pyautogui.PAUSE = 0.5
         pyautogui.FAILSAFE = True
+
+    def set_wait_after_make(self, seconds):
+        seconds = float(seconds)
+        if seconds < 0:
+            raise ValueError("Wait seconds must be 0 or greater.")
+        self.WAIT_AFTER_MAKE = seconds
 
     def check_keys(self):
         """檢查中止(ESC)與暫停(F8)鍵"""

@@ -1,0 +1,7 @@
+customtkinter
+pyautogui
+pygetwindow
+pyperclip
+pywin32
+Pillow
+opencv-python
